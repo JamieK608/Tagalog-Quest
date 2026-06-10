@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tagalog Quest">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#ffb3c6">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Tagalog Quest</title>
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(135deg,#ffe9a8,#ffb3c6,#bde0fe);color:#222;min-height:100vh}
+.app{max-width:760px;margin:auto;padding:20px;padding-top:env(safe-area-inset-top)}
+.card{background:rgba(255,255,255,.94);border-radius:24px;padding:22px;box-shadow:0 12px 30px rgba(0,0,0,.18);margin-top:18px}
+h1,h2{text-align:center}.tagalog{font-size:2.1rem;text-align:center;font-weight:800;color:#c9184a;margin:15px 0 4px}
+.pron{text-align:center;font-size:1.2rem;font-weight:700;color:#5a189a}.hint,.small{text-align:center;opacity:.82}
+.stats{display:flex;justify-content:space-between;gap:8px;background:rgba(255,255,255,.75);border-radius:16px;padding:12px;font-weight:bold}
+button{width:100%;margin:10px 0;padding:16px;border:0;border-radius:16px;font-size:1.05rem;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.14)}
+.primary{background:#2ec4b6;color:#fff;font-weight:800}.sound{background:#ffca3a;font-weight:800}
+.correct{color:#168aad}.wrong{color:#d00000}.feedback{text-align:center;font-weight:800;font-size:1.15rem;min-height:30px}
+.badge{display:inline-block;background:#fff3b0;padding:7px 12px;border-radius:999px;margin:4px;font-weight:bold}
+</style>
+</head>
+<body>
+<div class="app">
+<h1>🌴 Tagalog Quest 🌴</h1>
+<div class="stats">
+<div>Level: <span id="level">1</span></div>
+<div>Score: <span id="score">0</span></div>
+<div>Best: <span id="best">0</span></div>
+</div>
+<div class="card" id="screen"></div>
+</div>
+<script>
+const questions=[
+{t:"Kumusta?",p:"koo-moos-TAH",e:"How are you?",c:["How are you?","Good night","Thank you","Where are you?"]},
+{t:"Salamat",p:"sah-LAH-maht",e:"Thank you",c:["Goodbye","Thank you","I am hungry","Beautiful"]},
+{t:"Oo",p:"OH-oh",e:"Yes",c:["No","Maybe","Yes","Later"]},
+{t:"Hindi",p:"hin-DEE",e:"No",c:["Yes","No","Please","Hello"]},
+{t:"Mahal kita",p:"mah-HAL kee-TAH",e:"I love you",c:["I miss you","I love you","I am tired","Come here"]},
+{t:"Magandang umaga",p:"mah-GAN-dang oo-MAH-gah",e:"Good morning",c:["Good morning","Good evening","Goodbye","I am sorry"]},
+{t:"Paalam",p:"pah-AH-lahm",e:"Goodbye",c:["Welcome","Goodbye","Excuse me","Food"]},
+{t:"Tubig",p:"TOO-big",e:"Water",c:["Rice","Water","House","Dog"]},
+{t:"Pagkain",p:"pag-KAH-in",e:"Food",c:["Food","Friend","Money","Plant"]},
+{t:"Kaibigan",p:"kah-ee-BEE-gan",e:"Friend",c:["Family","Friend","Child","Teacher"]},
+{t:"Pamilya",p:"pah-MEEL-yah",e:"Family",c:["Family","House","Sun","Flower"]},
+{t:"Halika",p:"hah-LEE-kah",e:"Come here",c:["Go away","Come here","Sit down","Sleep"]},
+{t:"Pasensya na",p:"pah-SEN-shah nah",e:"I am sorry",c:["I am sorry","I am happy","I am hungry","I am cold"]},
+{t:"Maganda",p:"mah-GAN-dah",e:"Beautiful",c:["Beautiful","Small","Fast","Angry"]},
+{t:"Masaya",p:"mah-SAH-yah",e:"Happy",c:["Sad","Happy","Sleepy","Quiet"]}
+];
+let qs=[],i=0,score=0,hearts=3;
+const $=id=>document.getElementById(id);
+function shuffle(a){return a.sort(()=>Math.random()-.5)}
+function save(){localStorage.setItem("tagalogBest",Math.max(score,+(localStorage.getItem("tagalogBest")||0)))}
+function update(){ $("level").textContent=i+1; $("score").textContent=score; $("best").textContent=localStorage.getItem("tagalogBest")||0; }
+function speak(text){ if(!("speechSynthesis" in window)){alert("Speech not supported here.");return;} speechSynthesis.cancel(); let u=new SpeechSynthesisUtterance(text); u.lang="tl-PH"; u.rate=.75; speechSynthesis.speak(u); }
+function home(){ update(); $("screen").innerHTML=`<h2>Welcome, Jamie!</h2><p class="small">Learn Tagalog with pronunciation, sound, score, and saved best score.</p><p class="small"><span class="badge">🔊 Hear it</span><span class="badge">🏆 Best score saves</span><span class="badge">📱 iPhone app style</span></p><button class="primary" onclick="start()">Start Game</button>`}
+function start(){qs=shuffle([...questions]);i=0;score=0;hearts=3;show()}
+function show(){ if(hearts<=0)return over(); if(i>=qs.length)return win(); update(); let q=qs[i]; $("screen").innerHTML=`<h2>Choose the meaning</h2><div class="tagalog">${q.t}</div><div class="pron">Say it like: ${q.p}</div><button class="sound" onclick="speak('${q.t.replaceAll("'","")}')">🔊 Hear it</button><p class="hint">Hearts: ${"❤️".repeat(hearts)}</p><div id="choices"></div><div id="fb" class="feedback"></div>`; shuffle([...q.c]).forEach(ch=>{let b=document.createElement("button");b.textContent=ch;b.onclick=()=>answer(ch,q.e);$("choices").appendChild(b);});}
+function answer(ch,ans){let fb=$("fb"); if(ch===ans){score+=10;fb.className="feedback correct";fb.textContent="Tama! Correct! 🎉"}else{hearts--;fb.className="feedback wrong";fb.textContent=`Oops! Answer: ${ans}`} save(); update(); setTimeout(()=>{i++;show()},1200)}
+function win(){save();update();$("screen").innerHTML=`<h2>🏆 Quest Complete!</h2><p class="tagalog">Magaling!</p><div class="pron">mah-GAH-ling</div><button class="sound" onclick="speak('Magaling')">🔊 Hear it</button><p class="small">Final Score: ${score}</p><button class="primary" onclick="start()">Play Again</button>`}
+function over(){save();update();$("screen").innerHTML=`<h2>💔 Game Over</h2><p class="tagalog">Subukan muli!</p><div class="pron">soo-BOO-kahn moo-LEE</div><button class="sound" onclick="speak('Subukan muli')">🔊 Hear it</button><p class="small">Score: ${score}</p><button class="primary" onclick="start()">Try Again</button>`}
+if("serviceWorker" in navigator){navigator.serviceWorker.register("service-worker.js").catch(()=>{})}
+home();
+</script>
+</body>
+</html>
